@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>必背60篇 · 理解性默写题库（在线版）</title>
+<style>
+:root{--bg:#eef1f5;--panel:#fff;--ink:#1f2733;--muted:#6b7280;--brand:#2f5fc9;--brand2:#1e40af;--line:#e3e7ee;--ok:#15803d;--okbg:#e9f7ee}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+header{background:linear-gradient(100deg,#1e40af,#2f5fc9);color:#fff;padding:26px 20px;text-align:center}
+header h1{font-size:24px;margin-bottom:6px}
+header p{opacity:.9;font-size:14px}
+.wrap{max-width:900px;margin:22px auto;padding:0 16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.bar input,.bar select{flex:1;min-width:180px;border:1px solid var(--line);border-radius:9px;padding:11px 13px;font-size:14px;outline:none;background:var(--panel)}
+.bar input:focus{border-color:var(--brand)}
+.stats{color:var(--muted);font-size:13px;margin-bottom:12px}
+.stats b{color:var(--brand2);font-size:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:15px 17px;margin-bottom:11px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.card .top{display:flex;align-items:center;gap:9px;margin-bottom:8px;flex-wrap:wrap}
+.card .book{background:var(--brandbg,#eaf0ff);color:var(--brand2);border-radius:12px;padding:2px 10px;font-size:12px}
+.card .pian{font-weight:700;font-size:15px}
+.card .src{background:var(--okbg);color:var(--ok);border-radius:10px;padding:2px 9px;font-size:11px}
+.card .q{font-size:14px;line-height:1.75}
+.card .a{margin-top:8px;padding:8px 12px;background:#f7f9fc;border-left:3px solid var(--brand);border-radius:4px;font-size:14px}
+.card .a b{color:var(--brand);margin-right:8px}
+.empty{text-align:center;color:var(--muted);padding:50px 0}
+.foot{text-align:center;color:var(--muted);font-size:12px;padding:24px 12px 40px}
+code{background:#eef1f6;padding:2px 6px;border-radius:5px;color:#b91c1c}
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 必背60篇 · 理解性默写题库</h1>
+  <p>在线检索 · 共 60 篇 / 1635 题 · 数据源 <code style="background:rgba(255,255,255,.2);color:#fff">bibei60-bank.json</code></p>
+</header>
+<div class="wrap">
+  <div class="bar">
+    <input id="search" placeholder="🔍 搜索篇目 / 题干 / 答案 / 来源…">
+    <select id="book"><option value="">全部教材</option></select>
+  </div>
+  <div class="stats" id="stats">载入中…</div>
+  <div id="list"></div>
+  <div class="foot">
+    题库地址可直接填入「必背60篇互动课件」的 题库更新 → 题库 JSON 地址：<br>
+    <code id="dataurl"></code>
+  </div>
+</div>
+<script>
+let DATA={};
+const $=s=>document.querySelector(s);
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function init(){
+  try{
+    const url=location.origin+location.pathname.replace(/index\.html?$/,'')+'bibei60-bank.json';
+    $('#dataurl').textContent=url;
+    const resp=await fetch('bibei60-bank.json',{cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    DATA=await resp.json();
+  }catch(e){ $('#list').innerHTML='<div class="empty">题库载入失败：'+esc(e.message)+'<br>请确认 bibei60-bank.json 已上传</div>'; return; }
+  const books=[...new Set(Object.values(DATA).map(v=>v.book||'其他'))];
+  books.forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b;$('#book').appendChild(o);});
+  render();
+}
+function render(){
+  const kw=($('#search').value||'').trim();
+  const bk=$('#book').value;
+  let n=0,shown=0;const html=[];
+  Object.keys(DATA).forEach(k=>{
+    const v=DATA[k];
+    if(bk && (v.book||'其他')!==bk) return;
+    (v.qs||[]).forEach(q=>{
+      n++;
+      const hay=((q[0]||'')+' '+(q[1]||'')+' '+(q[2]||'')+' '+(v.title||'')).toLowerCase();
+      if(kw && hay.indexOf(kw.toLowerCase())<0) return;
+      shown++;
+      html.push('<div class="card"><div class="top">'+
+        '<span class="book">'+esc(v.book||'其他')+'</span>'+
+        '<span class="pian">'+esc(v.title||k)+'</span>'+
+        (q[2]?'<span class="src">'+esc(q[2])+'</span>':'')+
+        '</div><div class="q">'+esc(q[0])+'</div>'+
+        '<div class="a"><b>答案</b>'+esc(q[1])+'</div></div>');
+    });
+  });
+  $('#stats').innerHTML='题库共 <b>'+n+'</b> 题'+(kw||bk?' · 当前显示 <b>'+shown+'</b> 题':'');
+  $('#list').innerHTML=html.join('')||'<div class="empty">没有匹配的题目</div>';
+}
+$('#search').oninput=render;
+$('#book').onchange=render;
+init();
+</script>
+</body>
+</html>
